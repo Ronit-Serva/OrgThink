@@ -109,3 +109,11 @@ local capture does not depend on it. Never include tokens in the evidence.
 
 Telegram method details: https://core.telegram.org/bots/api
 NVIDIA hosted API: https://docs.api.nvidia.com/nim/reference/llm-apis
+
+
+## Restart readiness
+
+The systemd unit now waits for localhost HTTP health through `ExecStartPost`.
+A successful `systemctl restart orgthink.service` therefore means the HTTP server
+is ready for the next curl command. This verifies HTTP readiness, not Telegram
+or NIM connectivity; inspect those separately in `/health`.

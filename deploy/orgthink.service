@@ -7,6 +7,8 @@ User=orgthink
 WorkingDirectory=/opt/orgthink/app
 EnvironmentFile=/opt/orgthink/shared/secrets/orgthink.env
 ExecStart=/opt/orgthink/venv/bin/uvicorn orgthink.main:app --host 127.0.0.1 --port 8000
+ExecStartPost=/opt/orgthink/venv/bin/python /opt/orgthink/app/deploy/wait-ready.py
+TimeoutStartSec=45
 Restart=on-failure
 UMask=0077
 [Install]
