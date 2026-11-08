@@ -26,6 +26,21 @@ class Settings:
     telegram_bot_token: str
     telegram_poll_timeout_seconds: int
     telegram_poll_retry_delay_seconds: float
+    google_drive_folder_id: str
+    google_drive_access_token: str
+    google_application_credentials: str
+    llm_provider: str
+    llm_api_key: str
+    llm_model: str
+
+    @property
+    def telegram_allowed_user_id(self) -> int | None:
+        value = os.getenv("TELEGRAM_ALLOWED_USER_ID", "")
+        return int(value) if value else None
+
+    @property
+    def knowledge_dir(self) -> Path:
+        return Path(_env("ORGTHINK_KNOWLEDGE_DIR", str(self.data_dir / "knowledge"))).resolve()
 
     @classmethod
     def load(cls) -> "Settings":
@@ -46,6 +61,12 @@ class Settings:
             telegram_bot_token=_env("TELEGRAM_BOT_TOKEN", ""),
             telegram_poll_timeout_seconds=int(_env("TELEGRAM_POLL_TIMEOUT_SECONDS", "30")),
             telegram_poll_retry_delay_seconds=float(_env("TELEGRAM_POLL_RETRY_DELAY_SECONDS", "3")),
+            google_drive_folder_id=_env("GOOGLE_DRIVE_FOLDER_ID", ""),
+            google_drive_access_token=_env("GOOGLE_DRIVE_ACCESS_TOKEN", ""),
+            google_application_credentials=_env("GOOGLE_APPLICATION_CREDENTIALS", ""),
+            llm_provider=_env("LLM_PROVIDER", "heuristic"),
+            llm_api_key=_env("LLM_API_KEY", ""),
+            llm_model=_env("LLM_MODEL", "heuristic-v1"),
         )
 
     def ensure_directories(self) -> None:
@@ -57,6 +78,12 @@ class Settings:
     def require_telegram_bot_token(self) -> None:
         if not self.telegram_bot_token:
             raise ValueError("TELEGRAM_BOT_TOKEN must be configured for polling")
+
+    def require_google_drive_configuration(self) -> None:
+        if not self.google_drive_folder_id:
+            raise ValueError("GOOGLE_DRIVE_FOLDER_ID must be configured for Drive sync")
+        if not self.google_drive_access_token:
+            raise ValueError("GOOGLE_DRIVE_ACCESS_TOKEN must be configured for Drive sync")
 
 
 @lru_cache(maxsize=1)

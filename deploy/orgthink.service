@@ -1,0 +1,13 @@
+[Unit]
+Description=OrgThink Telegram capture and local wiki
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=orgthink
+WorkingDirectory=/opt/orgthink/app
+EnvironmentFile=/opt/orgthink/shared/secrets/orgthink.env
+ExecStart=/opt/orgthink/venv/bin/uvicorn orgthink.main:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+UMask=0077
+[Install]
+WantedBy=multi-user.target

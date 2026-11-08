@@ -1,0 +1,11 @@
+[Unit]
+Description=OrgThink weekly Google Drive backup
+Wants=network-online.target
+After=network-online.target
+[Service]
+Type=oneshot
+User=orgthink
+WorkingDirectory=/opt/orgthink/app
+EnvironmentFile=/opt/orgthink/shared/secrets/orgthink.env
+ExecStart=/opt/orgthink/venv/bin/python -m orgthink.backup
+UMask=0077

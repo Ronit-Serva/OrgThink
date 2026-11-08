@@ -719,3 +719,8 @@ The implementation interprets Phase 1 as:
 Build the narrowest useful backend that proves trustworthy capture.
 
 That proof now exists in code. The system is not yet a complete OrgThink product, but it has a real and test-backed polling ingestion core that later phases can build on directly.
+
+
+## Storage and deployment revision (2026-11-09)
+
+This revision supersedes earlier Drive-first storage and immediate-sync requirements in this document. Canonical topic notes, `index.md`, and `log.md` live on the Ubuntu container in `ORGTHINK_KNOWLEDGE_DIR`, outside the application checkout. Capture and filing must work without Drive credentials or network access. Google Drive receives a one-way backup every week through a systemd timer; backup failure must preserve local notes and be inspectable and retryable. Local SQLite and Markdown must survive redeployments. Docker is not required on either machine. Earlier deployment validation is no longer evidence: repeat local validation and deployed phase 1 and phase 2 checks on the rebuilt installation before starting retrieval work.
