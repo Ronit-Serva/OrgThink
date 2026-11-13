@@ -102,7 +102,8 @@ def render_topic_note(note: dict[str, Any], entries: list[dict[str, Any]]) -> st
     return "\n".join(lines).rstrip() + "\n"
 
 
-def render_index(notes: list[dict[str, Any]], entry_counts: dict[str, int]) -> str:
+def render_index(notes: list[dict[str, Any]], entry_counts: dict[str, int],
+                 entries_by_note: dict[str, list[dict[str, Any]]] | None = None) -> str:
     grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for note in notes:
         theme = note["theme_folder"] or "uncategorized"
@@ -123,6 +124,18 @@ def render_index(notes: list[dict[str, Any]], entry_counts: dict[str, int]) -> s
                 f"updated={note['updated_at']} | entries={entry_count} | "
                 f"summary={note.get('summary') or 'No summary yet.'}"
             )
+            for entry in (entries_by_note or {}).get(str(note["note_id"]), []):
+                signal = {
+                    "entry_id": entry["entry_id"],
+                    "note_id": note["note_id"],
+                    "capture_id": entry.get("capture_id", ""),
+                    "summary": entry.get("summary") or "",
+                    "themes": entry.get("themes", []),
+                    "tags": entry.get("tags", []),
+                }
+                # Escape comment delimiters while preserving the JSON value.
+                encoded = json.dumps(signal, ensure_ascii=False).replace("-->", "--\\u003e")
+                lines.append(f"<!-- orgthink-evidence {encoded} -->")
     return "\n".join(lines).rstrip() + "\n"
 
 

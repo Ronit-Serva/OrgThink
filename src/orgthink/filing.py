@@ -441,7 +441,9 @@ class FilingService:
 
         notes = self.database.list_notes()
         entry_counts = {item["note_id"]: self.database.count_note_entries(str(item["note_id"])) for item in notes}
-        index_content = render_index(notes, entry_counts)
+        entries_by_note = {item["note_id"]: self.database.list_note_entries(str(item["note_id"]))
+                           for item in notes}
+        index_content = render_index(notes, entry_counts, entries_by_note)
         self._sync_wiki_file(
             file_name="index.md",
             file_type="index",

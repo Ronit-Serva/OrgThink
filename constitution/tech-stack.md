@@ -368,3 +368,16 @@ These may become useful later, but would be premature for the first version of O
 ## Storage and deployment revision (2026-11-09)
 
 This revision supersedes earlier Drive-first storage and immediate-sync requirements in this document. Canonical topic notes, `index.md`, and `log.md` live on the Ubuntu container in `ORGTHINK_KNOWLEDGE_DIR`, outside the application checkout. Capture and filing must work without Drive credentials or network access. Google Drive receives a one-way backup every week through a systemd timer; backup failure must preserve local notes and be inspectable and retryable. Local SQLite and Markdown must survive redeployments. Docker is not required on either machine. Earlier deployment validation is no longer evidence: repeat local validation and deployed phase 1 and phase 2 checks on the rebuilt installation before starting retrieval work.
+
+
+## Compute-Efficient Personal Knowledge Retrieval
+
+The retrieval target is cross-thought synthesis: recognize how distinct captured thoughts relate to a new situation and draw a concise, actionable inference with visible evidence. The system should develop an inspectable personal memory model over time, not act as a search-results paraphraser.
+
+Start with a thought-level catalog derived locally from existing SQLite entries and Markdown: entry ID, note ID, short summary, themes, and tags. Use a small deterministic BM25 ranker on CPU plus an inspectable alias map and a bounded recent-note reserve to find candidates, then diversify the shortlist across notes. Ask the hosted model to interpret the situation, select complementary candidates, explain their connection, and synthesize a grounded recommendation. Raw thoughts remain on the container; hosted calls receive only bounded candidate metadata and selected evidence. Keep calls and context bounded and measure them.
+
+As the corpus grows, incrementally consolidate repeated evidence into small, reviewable principles and explicit typed relationships. Store these as rebuildable, evidence-linked metadata alongside Markdown/SQLite. Do not introduce vector databases, embedding generation, always-on graph services, or larger models before evals show a need. A structured local index and model reasoning over a small shortlist are the initial resource budget.
+
+## Retrieval Evaluation
+
+Maintain direct, indirect, multi-note, conflict, lexical-decoy, and no-match cases with expected source thoughts and relationship rationales. Track evidence recall/precision, cross-note diversity, source correctness, human-rated inference quality, wall-clock latency, provider calls, input/output tokens, and fallback rate. Synthetic public eval data belongs in Git; private queries and personal memories stay outside it. Lexical metrics test retrieval only; a human rubric checks whether an answer found a useful connection and produced an inference that follows from the evidence.

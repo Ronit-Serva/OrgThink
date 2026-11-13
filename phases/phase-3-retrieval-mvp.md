@@ -1,5 +1,32 @@
 # Phase 3 — retrieval MVP implementation plan and record
 
+## Updated objective and retrieval design
+
+The success condition is a useful inference across the user's thoughts, not a
+paraphrase of one matching excerpt. Query understanding considers the situation's
+need, constraints, goal, and trade-offs. An answer should connect distinct
+thoughts through an explained mechanism, separate recall from inference, offer
+one actionable implication, and cite the source captures for each claim.
+
+Use a vector-free local BM25 ranker over per-thought summaries, themes, and tags
+maintained in `index.md`, with a small explicit alias map and a reserve of up to
+eight recent notes. Thought-level evidence gives the model enough breadth to see
+complementary ideas; the reserve gives it a chance to find useful thoughts with
+no query-word overlap. The hosted model sees at most 38 compact thought cues,
+while full note bodies remain unopened until evidence is selected. Retrieve a bounded shortlist, prefer diversity across notes, and ask
+the hosted model to select evidence and name possible cross-note relationships.
+A second bounded call produces the answer and explicit evidence citations. If a
+bridge cannot be supported by two distinct topic notes, the response must use
+direct recall only or explain that evidence is insufficient. Local excerpt mode
+remains available if NIM fails.
+
+BM25 is the current compute-efficient candidate because the corpus is small,
+text is already local, and it needs no embeddings, vector service, GPU, or model
+call for ranking. It solves lexical candidate narrowing, not conceptual reasoning
+on its own; that reasoning remains the bounded NIM step and is evaluated
+separately. Phase 4 will maintain reviewable concepts, principles, and typed
+relationships so recurring cross-thought connections become easier to retrieve.
+
 ## Status
 
 Retrieval is implemented and tested with model fakes and local on-container HTTP.
@@ -15,17 +42,20 @@ quality gate.
    `/ask` explicitly queries. With NIM configured, classify plain messages as
    capture/query; only confident query decisions trigger retrieval. Model failure
    preserves the message as a capture. `/note` always bypasses routing.
-3. Read canonical local `index.md` first. Parse note IDs, titles, local links,
-   and summaries; rank lightweight metadata before opening full note bodies.
-4. With NIM available, send up to 60 index candidates plus a bounded recent-log
-   context for conceptual selection. Validate at most three returned IDs against
-   the supplied candidate set. Without NIM, use conservative token overlap.
-5. Resolve selected paths beneath the canonical root and read at most 16,000
-   characters per selected note. Extract exact captured thoughts as supporting
-   excerpts; do not generate sources from the model's memory.
-6. Ask the model for up to four brief claims, each citing supplied source IDs.
-   Reject unknown IDs and malformed outputs. Return visible source labels, note
-   titles, relative paths, and exact excerpts with the answer.
+3. Read generated local `index.md`; parse stable note and entry IDs, aliases,
+   summaries, themes, and tags. The index is rebuilt from SQLite and acts as a
+   compact evidence catalog; raw captures stay in topic Markdown.
+4. Rank thoughts locally with pure-Python BM25. Limit the hosted selector to at
+   most 38 compact thought cues from up to 16 lexical matches plus a bounded
+   recent-note reserve. Prefer evidence across distinct notes. Without NIM,
+   return up to three diverse lexical matches.
+5. Resolve selected paths beneath the canonical root and read only the exact
+   captured-thought blocks selected by stable entry IDs. Bound each note read
+   and each excerpt; do not generate sources from model memory.
+6. Ask the selector to report candidate relationships with evidence IDs, then
+   ask synthesis for a concise recommendation and claims grounded in selected
+   evidence. Require every inference to cite at least two distinct notes and
+   reject unknown source IDs or malformed outputs.
 7. If selection or synthesis fails, return matching source excerpts. With no
    supporting notes, say so. Never substitute a generic model answer.
 8. Use the hosted NVIDIA chat-completions endpoint. Try the configured models in
@@ -81,3 +111,46 @@ container's Python 3.13 environment. `git diff --check` passed. The restarted
 service returned a successful live `POST /retrieve` response in excerpt mode
 with one real on-disk synthetic test source. Polling remained disabled; no live
 Telegram or NIM request is claimed by these results.
+
+
+## Phase 3 retrieval eval results — 2026-11-14
+
+Nine synthetic direct, indirect, multi-note, and no-match cases compare the
+original note-summary BM25 baseline with thought-level BM25, aliases, and a
+bounded recent-note candidate reserve. Mean note-summary baseline recall@3 is
+0.722; thought-level evidence recall@5 is 0.944 and precision@5 is 1.0. Five of
+six cross-note cases returned more than one expected note. Mean local ranking
+time is 0.089 ms; p95 is 0.344 ms on the container. Five of six cases marked
+for cross-note inference retrieved evidence from multiple expected notes; the
+`cross_reversible_launch` case retrieved only the small-experiment note and
+missed reversible-choice evidence. This small synthetic set does not show
+whether NIM will select a good connection or give useful advice.
+
+All 24 automated tests pass, covering source validation, two-note inference,
+legacy index fallback, API retrieval, and bot behavior. Rebuilt the generated
+index from the canonical SQLite records: 12 notes, 12 entries, and 12 evidence
+cues, with all 12 source Markdown files present. Preserved the previous index
+under `data/maintenance-backups/`. Private live questions still need human
+scoring using the rubric in `evals/README.md`. No service restart or live
+deployment test was performed in this continuation.
+
+## Evaluation and continuation plan
+
+`evals/cases.jsonl` contains synthetic direct, indirect, cross-note, and no-match
+cases. `evals/run_retrieval.py` compares note-summary BM25 with thought-level BM25
+using gold evidence IDs and records recall, precision, diversity, and local
+latency. This is a retrieval regression gate, not an answer-quality score. See
+`evals/README.md` for the human synthesis rubric and private-eval handling.
+
+After measuring this baseline, run a small, deliberate NIM evaluation over the
+synthetic suite and the owner's private questions. Record latency, token usage,
+call count, source validity, and human ratings for novel inference, problem fit,
+actionability, and brevity. Compare old note-level retrieval, thought-level
+retrieval, and the subsequent Phase 4 concept index on exactly the same questions.
+
+Phase 4 should first deliver an incremental, rebuildable local concept index,
+source-linked relationships, recurring principle extraction, and an inspection
+report before changing default inference behavior. Run it in small consolidation
+batches, preserve raw entries, expose relationship evidence, and require eval
+improvement before adding each derived structure. The complete detailed plan is
+in `phases/phase-4-personal-memory-learning.md`.

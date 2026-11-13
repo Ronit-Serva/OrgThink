@@ -140,13 +140,17 @@ Make stored thoughts usable in real problem-solving situations.
 
 - The user can ask about a situation, problem, or decision.
 - The system starts retrieval by reading `index.md` and, when useful, recent entries in `log.md`.
-- The system narrows the corpus to likely relevant notes by navigating the maintained wiki structure before reading full note bodies.
+- The system ranks a thought-level evidence catalog with a compute-light local BM25 pass, a small inspectable alias map, and a bounded recency reserve before reading selected full note bodies. The model selects complementary thoughts across notes and gives a source-backed account of their connection.
 - The final reply includes a short synthesis grounded in retrieved notes.
 - The user also sees supporting notes or snippets, not just the answer.
 
 ### Retrieval philosophy
 
-The system should optimize for relevance to the user's current situation, not merely literal overlap. It should help resurface principles, ideas, and learnings that matter now by using the LLM-maintained wiki structure as the first retrieval surface.
+The system should understand the user's current situation as a combination of needs, constraints, goals, and trade-offs. It should retrieve complementary thoughts across notes, connect them through a defensible mechanism, and draw out a practical implication. A response that only matches words and paraphrases a source thought does not meet this goal.
+
+The system separates direct recall from inference. Each inference names the supporting thoughts and explains the connection; thin or conflicting evidence is surfaced with uncertainty rather than turned into confident advice.
+
+Retrieval stays economical: deterministic local lexical scoring narrows candidates over a small thought-level index; the hosted model reasons over a bounded, diverse shortlist. The design adds no vector store, embedding pipeline, or continuously running retrieval infrastructure. Evals track evidence quality and latency before extra structure or inference work is enabled.
 
 ### Failure handling
 
@@ -159,23 +163,24 @@ If synthesis confidence is low, the system should still return the strongest rel
 - The system can answer by navigating `index.md`, `log.md`, and relevant note pages without requiring embedding infrastructure.
 - Latency remains acceptable for a personal assistant workflow.
 
-## Phase 4: Structural Improvement and Graph Readiness
+## Phase 4: Personal Memory Structures and Cross-Thought Learning
 
 ### Goal
 
-Increase knowledge quality without changing the core storage philosophy.
+Help OrgThink build an inspectable, evidence-linked understanding of recurring ideas, principles, tensions, and relationships across the user's thoughts, without changing the Markdown source-of-truth or running heavyweight infrastructure.
 
 ### What gets built
 
-- stronger note linking
-- duplicate detection
-- merge and split heuristics for topic notes
-- extracted themes, principles, and entities
-- graph-friendly metadata
+- evidence-linked concept and principle records that cite the exact captured thoughts they summarize
+- cross-note relationships such as supports, qualifies, contrasts, applies-to, and shared mechanism
+- gentle detection of repeated ideas, duplicate notes, and unresolved tensions
+- user-reviewable updates to a compact personal principle model
+- merge and split recommendations grounded in the accumulated evidence
+- graph-ready metadata kept as ordinary local files and SQLite rows
 
 ### Why this phase comes later
 
-Graph features should be added after the basic note corpus has proven useful. Otherwise the project risks over-engineering structure before validating daily usage.
+Cross-thought learning is the goal; a graph database is optional implementation detail. Start with a compact, incrementally maintained concept index and explicit evidence links. Consolidate in bounded batches to keep hosted calls and local CPU use low. Keep derived principles reviewable and traceable so a wrong generalization can be corrected without changing raw captures.
 
 ### Expected gains
 
@@ -186,9 +191,10 @@ Graph features should be added after the basic note corpus has proven useful. Ot
 
 ### Exit criteria
 
-- The corpus becomes easier to navigate conceptually.
-- Retrieval has access to richer relationships between notes.
-- The added structure improves usefulness rather than just complexity.
+- Each derived principle or relationship points back to its source capture IDs.
+- Retrieval uses an observed cross-note relationship to produce a supported implication.
+- Evals show improved evidence recall and inference quality over the BM25 baseline.
+- The derived structure can be rebuilt from SQLite and Markdown and fits the container budget.
 
 ## Phase 5: Graph-Assisted Retrieval
 
@@ -259,6 +265,14 @@ Every UX upgrade should preserve the product's core advantage:
 
 fast capture, durable Markdown notes, and grounded retrieval from personal knowledge.
 
+## Retrieval evaluations and acceptance gates
+
+Keep a versioned, synthetic public eval set and an owner-curated private set stored outside Git. Cases cover direct recall, indirect situational relevance, cross-note synthesis, conflicting thoughts, misleading keyword overlap, and no-match questions. Each case records expected evidence IDs and the relationship a useful answer should make.
+
+Run offline BM25/evidence retrieval checks for every change. Compare note-summary lexical recall with thought-level evidence recall, precision, and diversity. For optional live model evals, record the exact model, call count, latency, token usage, fallback rate, citation correctness, and human rubric scores for problem fit, cross-thought synthesis, defensible new inference, actionability, grounding, and brevity. Do not put private thought text, queries, or model answers in Git. Do not claim semantic quality from an automated lexical score alone.
+
+A retrieval change is accepted only after it retains direct recall, improves evidence coverage or usefulness on a reviewed set, cites the supporting thoughts, and stays within a measured latency/cost budget. Benchmark against the existing baseline before introducing embeddings, vector search, or a graph database.
+
 ## Cross-Phase Engineering Standards
 
 These standards apply throughout the roadmap:
@@ -278,7 +292,8 @@ OrgThink should be considered a successful MVP when all of the following are tru
 - The system stores those thoughts in topic-based Markdown notes.
 - Canonical notes are persisted locally and backed up to Google Drive every week.
 - The user can query the corpus through Telegram.
-- The system returns a useful synthesis plus supporting notes or excerpts.
+- The system returns a useful synthesis plus supporting thoughts or excerpts.
+- Responses routinely connect multiple relevant thoughts and explain at least one actionable inference when the evidence supports it; they do more than restate the source notes.
 - The system runs on the target container profile without needing heavyweight infrastructure.
 
 ## Longer-Term Vision

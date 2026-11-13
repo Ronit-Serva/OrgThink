@@ -34,6 +34,7 @@ OrgThink should make it easy to:
 - organize them into meaningful long-term notes,
 - preserve the original wording and context of the thought,
 - retrieve relevant ideas for a real problem or situation,
+- connect thoughts from different times and topics into useful, traceable inferences,
 - and keep the resulting knowledge base human-readable and under the user's control.
 
 The system should act like an intelligent layer around personal notes, not a black box that traps knowledge inside a proprietary interface.
@@ -59,7 +60,11 @@ That means:
 - The original thought is never lost, even if AI classification is imperfect.
 - Thoughts are stored in clean Markdown notes that remain usable outside the application.
 - The system can decide when to create a new note and when to add to an existing topic note.
-- Retrieval returns relevant material for a situation, not just literal keyword matches.
+- Retrieval should use several of the user's own thoughts together, make their relationships clear, and produce implications the source notes do not already spell out.
+- Retrieval recognizes underlying problems and brings together relevant thoughts even when they use different words.
+- Answers draw a clear line from multiple supporting thoughts to an explicit, useful inference.
+- Answers add a practical implication instead of mainly paraphrasing the notes.
+- The system distinguishes what the user directly wrote from its own inference and cites the thoughts behind each.
 - Responses are grounded in the user's own stored thoughts, with visible supporting notes or excerpts.
 - The system remains lightweight enough to run on modest infrastructure.
 
