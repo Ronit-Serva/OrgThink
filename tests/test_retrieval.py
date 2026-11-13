@@ -158,6 +158,12 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(result['cases'], 9)
         self.assertLess(result['mean_local_rank_ms'], 50)
 
+    def test_eval_recovers_both_reversible_launch_evidence_notes(self):
+        from evals.run_retrieval import run
+        result = run()
+        case = next(row for row in result["rows"] if row["id"] == "cross_reversible_launch")
+        self.assertEqual(set(case["retrieved_note_ids"]), {"reversible_choices", "small_experiments"})
+
     def test_inference_must_cite_two_distinct_notes(self):
         from orgthink.retrieval import RetrievalService
         service = RetrievalService(self.root)

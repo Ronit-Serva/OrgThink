@@ -119,15 +119,18 @@ Nine synthetic direct, indirect, multi-note, and no-match cases compare the
 original note-summary BM25 baseline with thought-level BM25, aliases, and a
 bounded recent-note candidate reserve. Mean note-summary baseline recall@3 is
 0.722; thought-level evidence recall@5 is 0.944 and precision@5 is 1.0. Five of
-six cross-note cases returned more than one expected note. Mean local ranking
-time is 0.089 ms; p95 is 0.344 ms on the container. Five of six cases marked
-for cross-note inference retrieved evidence from multiple expected notes; the
-`cross_reversible_launch` case retrieved only the small-experiment note and
-missed reversible-choice evidence. This small synthetic set does not show
-whether NIM will select a good connection or give useful advice.
+six cross-note cases returned more than one expected note. The first run missed the reversible-choice thought for `cross_reversible_launch`.
+Adding explicit decision/choice and costly/irreversible aliases fixed that
+regression without a vector service or model call. On rerun, mean note-summary
+baseline recall@3 is 0.722; thought-level evidence recall@5 and precision@5
+are both 1.0, and all six cross-note cases return multiple expected notes.
+Mean local ranking time is 0.074 ms; p95 is 0.166 ms on the container. This
+small synthetic set does not show whether NIM will select a good connection
+or give useful advice.
 
-All 24 automated tests pass, covering source validation, two-note inference,
-legacy index fallback, API retrieval, and bot behavior. Rebuilt the generated
+All 25 automated tests pass, covering source validation, two-note inference,
+legacy index fallback, API retrieval, bot behavior, and the reversible-launch
+evaluation regression. Rebuilt the generated
 index from the canonical SQLite records: 12 notes, 12 entries, and 12 evidence
 cues, with all 12 source Markdown files present. Preserved the previous index
 under `data/maintenance-backups/`. Private live questions still need human

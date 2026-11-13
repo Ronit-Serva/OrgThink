@@ -9,6 +9,8 @@ from .filing import _tokenize
 # Small, inspectable aliases bridge common wording differences without model calls.
 TERM_GROUPS = (
     ("cheap", "inexpensive", "affordable", "lowcost"),
+    ("costly", "expensive", "irreversible"),
+    ("decision", "decisions", "choice", "choices"),
     ("delay", "slow", "wait", "response"),
     ("promise", "commitment", "commitments"),
     ("setback", "failure", "mistake"),
