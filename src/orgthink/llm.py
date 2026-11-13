@@ -9,7 +9,7 @@ import httpx
 
 DEFAULT_MODELS = (
     'minimaxai/minimax-m3.1-flash',
-    'stepfun-ai/step-5-preview',
+    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
     'nvidia/nemotron-3.5-super-vl-120b-a12b',
     'nvidia/nemotron-3.5-lightning-30b-a3b',
 )
@@ -20,8 +20,8 @@ def _model_parameters(model: str) -> dict[str, Any]:
     if model == 'minimaxai/minimax-m3.1-flash':
         return {'temperature': 1, 'top_p': 0.95,
                 'chat_template_kwargs': {'reasoning_effort': 'high'}}
-    if model == 'stepfun-ai/step-5-preview':
-        return {'temperature': 0.5, 'top_p': 1}
+    if model == 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning':
+        return {'temperature': 0.6, 'top_p': 0.95, 'reasoning_budget': 2048}
     if model == 'nvidia/nemotron-3.5-super-vl-120b-a12b':
         return {'temperature': 1, 'top_p': 0.95,
                 'chat_template_kwargs': {'enable_thinking': True}}

@@ -66,7 +66,7 @@ quality gate.
 ## Requested model order
 
 1. minimaxai/minimax-m3.1-flash — primary; high reasoning effort and JSON-oriented synthesis.
-2. stepfun-ai/step-5-preview — alternate reasoning model; JSON is validated by OrgThink even though the catalog does not advertise constrained structured output.
+2. nvidia/nemotron-3-nano-omni-30b-a3b-reasoning — reasoning alternate with a bounded budget.
 3. nvidia/nemotron-3.5-super-vl-120b-a12b — fallback with explicit thinking enabled.
 4. nvidia/nemotron-3.5-lightning-30b-a3b — fallback with thinking enabled and bounded reasoning budget.
 

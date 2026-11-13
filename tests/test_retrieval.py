@@ -88,13 +88,13 @@ class RetrievalTests(unittest.TestCase):
         from orgthink.llm import DEFAULT_MODELS, _model_parameters
         self.assertEqual(DEFAULT_MODELS, (
             'minimaxai/minimax-m3.1-flash',
-            'stepfun-ai/step-5-preview',
+            'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
             'nvidia/nemotron-3.5-super-vl-120b-a12b',
             'nvidia/nemotron-3.5-lightning-30b-a3b',
         ))
         self.assertEqual(_model_parameters(DEFAULT_MODELS[0])['chat_template_kwargs'],
                          {'reasoning_effort': 'high'})
-        self.assertEqual(_model_parameters(DEFAULT_MODELS[1])['temperature'], 0.5)
+        self.assertEqual(_model_parameters(DEFAULT_MODELS[1])['reasoning_budget'], 2048)
         self.assertEqual(_model_parameters(DEFAULT_MODELS[2])['chat_template_kwargs'],
                          {'enable_thinking': True})
         self.assertEqual(_model_parameters(DEFAULT_MODELS[3])['reasoning_budget'], 2048)
