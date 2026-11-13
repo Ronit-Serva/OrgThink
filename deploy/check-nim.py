@@ -1,38 +1,40 @@
-"""Explicit live check: sends a tiny synthetic prompt to each configured model."""
-import json
+"""Validate availability and JSON behavior for every configured NVIDIA NIM model."""
 import os
 from pathlib import Path
 import shlex
 import sys
-import httpx
 
 # Read protected env without printing it or placing secrets in command arguments.
 for line in Path('/opt/orgthink/shared/secrets/orgthink.env').read_text().splitlines():
     if '=' in line and not line.startswith('#'):
-        name, value = line.split('=',1)
+        name, value = line.split('=', 1)
         parsed = shlex.split(value)
         os.environ[name] = parsed[0] if parsed else ''
+
 from orgthink.config import Settings
 from orgthink.llm import NIMClient
-client = NIMClient(Settings.load())
-if not client.key:
+
+settings = Settings.load()
+configured = NIMClient(settings)
+if not configured.key:
     sys.exit('No NIM key configured.')
+
 failed = False
-for model in client.models:
+for model in configured.models:
+    client = NIMClient(settings)
+    client.models = [model]
     try:
-        response = httpx.post(client.base_url+'/chat/completions', timeout=45,
-            headers={'Authorization':f'Bearer {client.key}'}, json={'model':model,
-            'messages':[{'role':'user','content':'Reply with the single word OK.'}], 'max_tokens':128, 'stream':False})
-        if response.status_code != 200:
-            print(f'{model}: HTTP {response.status_code}')
-            failed = True
-        else:
-            data = response.json()
-            content = data['choices'][0]['message'].get('content')
-            ok = isinstance(content, str) and bool(content.strip())
-            print(f'{model}: HTTP 200; '+('content received' if ok else 'empty content (check model reasoning/token budget)'))
-            failed |= not ok
-    except (httpx.HTTPError, KeyError, ValueError, TypeError, IndexError):
-        print(f'{model}: request or response check failed')
+        def validate(data):
+            if data.get('status') != 'ok':
+                raise ValueError('Unexpected JSON result')
+            return data
+        client.complete_json(
+            'Return exactly the JSON object {"status":"ok"}.',
+            {'purpose': 'synthetic model availability and JSON-format check'},
+            validate,
+        )
+        print(f'{model}: available; valid JSON')
+    except RuntimeError:
+        print(f'{model}: unavailable or invalid response')
         failed = True
 sys.exit(1 if failed else 0)

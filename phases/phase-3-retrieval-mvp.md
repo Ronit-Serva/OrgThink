@@ -65,15 +65,12 @@ quality gate.
 
 ## Requested model order
 
-1. `deepseek-ai/deepseek-v4.1-flash`
-2. `mistralai/mistral-large-4-1t-a52b`
-3. `nvidia/nemotron-3.5-super-vl-120b-a12b`
-4. `nvidia/nemotron-3.5-lightning-30b-a3b`
+1. minimaxai/minimax-m3.1-flash — primary; high reasoning effort and JSON-oriented synthesis.
+2. stepfun-ai/step-5-preview — alternate reasoning model; JSON is validated by OrgThink even though the catalog does not advertise constrained structured output.
+3. nvidia/nemotron-3.5-super-vl-120b-a12b — fallback with explicit thinking enabled.
+4. nvidia/nemotron-3.5-lightning-30b-a3b — fallback with thinking enabled and bounded reasoning budget.
 
-IDs are user-specified and must be checked against actual account access. They
-are configurable through comma-separated `LLM_MODELS`; no model downloads or GPU
-inference run on the container. `LLM_BASE_URL` defaults to NVIDIA's HTTPS hosted
-endpoint. The API key is stored only in the protected service environment.
+The NVIDIA NIM catalog lists free endpoints for these models at configuration time. Availability remains account- and quota-dependent, so deploy/check-nim.py must be run after configuring the protected service environment. Per-model sampling and reasoning controls follow the published catalog examples. JSON validation and source-ID checks remain enforced in OrgThink regardless of provider output. No model downloads or GPU inference run on the container.
 
 ## Evidence and known limitations
 
