@@ -88,15 +88,17 @@ excerpts leave the container, and only when hosted NIM is configured.
 
 ## Remaining acceptance and next-phase plan
 
-1. Configure NIM using `deploy/configure-nim.py` and check all four IDs with
-   `deploy/check-nim.py`. Replace unavailable IDs only with the owner's choice.
+1. Done on 2026-11-14: configured the four-model chain and verified each hosted
+   endpoint returned valid JSON using `deploy/check-nim.py`. The chain is stored
+   in the protected service environment; model credentials were not changed.
 2. Save at least 10–20 representative real thoughts spanning several topics.
 3. Evaluate 5–10 real questions, including indirect situations, no-match cases,
    and cross-note synthesis. Record usefulness, source correctness, and latency.
 4. Re-run the Telegram checklist, including forced `/note` and `/ask` behavior.
 5. Resolve any low-confidence or routing failures before marking Phase 3 done.
-6. Only then plan Phase 4 linking/duplicates/merge work using observed corpus
-   problems. Avoid graph infrastructure until the retrieval baseline is useful.
+6. Continue Phase 4 from the detailed plan in
+   `phases/phase-4-personal-memory-learning.md`, gated on human-reviewed Phase 3
+   answers and the synthetic evidence baseline.
 
 References: [NVIDIA hosted LLM API](https://docs.api.nvidia.com/nim/reference/llm-apis),
 [Telegram Bot API](https://core.telegram.org/bots/api).
@@ -125,14 +127,13 @@ Mean local ranking time is 0.074 ms; p95 is 0.166 ms on the container. This
 small synthetic set does not show whether NIM will select a good connection
 or give useful advice.
 
-All 25 automated tests pass, covering source validation, two-note inference,
+All 26 automated tests pass, covering source validation, two-note inference,
 legacy index fallback, API retrieval, bot behavior, and the reversible-launch
 evaluation regression. Rebuilt the generated
 index from the canonical SQLite records: 12 notes, 12 entries, and 12 evidence
 cues, with all 12 source Markdown files present. Preserved the previous index
 under `data/maintenance-backups/`. Private live questions still need human
-scoring using the rubric in `evals/README.md`. No service restart or live
-deployment test was performed in this continuation.
+scoring using the rubric in `evals/README.md`.
 
 ## Evaluation and continuation plan
 
@@ -154,3 +155,27 @@ report before changing default inference behavior. Run it in small consolidation
 batches, preserve raw entries, expose relationship evidence, and require eval
 improvement before adding each derived structure. The complete detailed plan is
 in `phases/phase-4-personal-memory-learning.md`.
+
+
+## Model provider deployment record — 2026-11-14
+
+Replaced DeepSeek and Mistral with MiniMax M3.1 Flash and Nemotron 3 Nano Omni
+Reasoning; retained Nemotron 3.5 Super and Lightning as ordered fallbacks. The
+application now applies each model's documented reasoning controls, keeps
+OrgThink's JSON/evidence validation, and allows up to 4096 output tokens. The
+secure selector helper updates only LLM_MODELS and leaves API credentials
+unchanged.
+
+Validation: all 26 automated tests passed; the nine-case synthetic local
+retrieval suite reports 1.0 thought evidence recall@5 and 1.0 precision@5.
+Live NIM checks returned valid JSON for all four configured models. The service
+was restarted and /health returned status=ok with Telegram polling active and
+the expected model order.
+
+A live /retrieve smoke query took 48.45 seconds and returned excerpt fallback
+(mode=excerpts, three sources) instead of synthesis. This establishes that the
+request path and source extraction work, but does not establish useful live
+inference. The user requested stopping further comparative model evaluation and
+will test each model live. Do not mark Phase 3 answer-quality acceptance complete
+until the owner reviews source-grounded answers, no-match behavior, latency,
+and Telegram responses.
