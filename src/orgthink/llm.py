@@ -45,14 +45,14 @@ class NIMClient:
     def complete_json(self, instruction: str, context: dict, validate: Callable[[dict], Any]):
         if not self.key or not self.models:
             raise RuntimeError('NVIDIA NIM credentials or model list are missing')
-        deadline = time.monotonic() + 50
+        deadline = time.monotonic() + 70
         errors = []
         for model in self.models[:4]:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break
             try:
-                with httpx.Client(timeout=min(12.0, remaining), transport=self.transport) as client:
+                with httpx.Client(timeout=min(30.0, remaining), transport=self.transport) as client:
                     response = client.post(self.base_url + '/chat/completions',
                         headers={'Authorization': f'Bearer {self.key}'},
                         json={'model': model, 'stream': False, 'max_tokens': 4096,
