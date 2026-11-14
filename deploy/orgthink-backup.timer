@@ -1,0 +1,7 @@
+[Unit]
+Description=Weekly OrgThink backup
+[Timer]
+OnCalendar=weekly
+Persistent=true
+[Install]
+WantedBy=timers.target

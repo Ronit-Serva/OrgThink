@@ -34,6 +34,7 @@ OrgThink should make it easy to:
 - organize them into meaningful long-term notes,
 - preserve the original wording and context of the thought,
 - retrieve relevant ideas for a real problem or situation,
+- connect thoughts from different times and topics into useful, traceable inferences,
 - and keep the resulting knowledge base human-readable and under the user's control.
 
 The system should act like an intelligent layer around personal notes, not a black box that traps knowledge inside a proprietary interface.
@@ -59,7 +60,11 @@ That means:
 - The original thought is never lost, even if AI classification is imperfect.
 - Thoughts are stored in clean Markdown notes that remain usable outside the application.
 - The system can decide when to create a new note and when to add to an existing topic note.
-- Retrieval returns relevant material for a situation, not just literal keyword matches.
+- Retrieval should use several of the user's own thoughts together, make their relationships clear, and produce implications the source notes do not already spell out.
+- Retrieval recognizes underlying problems and brings together relevant thoughts even when they use different words.
+- Answers draw a clear line from multiple supporting thoughts to an explicit, useful inference.
+- Answers add a practical implication instead of mainly paraphrasing the notes.
+- The system distinguishes what the user directly wrote from its own inference and cites the thoughts behind each.
 - Responses are grounded in the user's own stored thoughts, with visible supporting notes or excerpts.
 - The system remains lightweight enough to run on modest infrastructure.
 
@@ -79,7 +84,7 @@ The long-term value of the system is the knowledge base itself. That knowledge m
 
 ### 4. AI adds structure, not lock-in
 
-LLMs and embeddings are used because they help classify, relate, and retrieve ideas better than manual workflows alone. But the value should remain in the notes, metadata, and links, not in hidden internal state that only one vendor can interpret.
+LLMs are used because they help classify, relate, maintain, and retrieve ideas better than manual workflows alone. But the value should remain in the notes, metadata, indexes, and links, not in hidden internal state that only one vendor can interpret.
 
 ### 5. Retrieval should be situation-aware
 
@@ -103,10 +108,11 @@ The MVP must prove one complete loop:
 
 1. The user sends a thought to a Telegram bot.
 2. The system stores that thought in a relevant Markdown note, either by creating a new topic note or appending to an existing one.
-3. The note is persisted to the canonical knowledge base in Google Drive.
-4. Later, the user asks about a situation or problem.
-5. The system retrieves the most relevant thoughts from the knowledge base.
-6. The system returns a short synthesis plus the supporting notes or excerpts.
+3. The system updates the wiki navigation files that help future retrieval, especially `index.md` and `log.md`.
+4. The note is persisted to the canonical knowledge base in Google Drive.
+5. Later, the user asks about a situation or problem.
+6. The system retrieves the most relevant thoughts from the knowledge base by navigating the maintained wiki structure.
+7. The system returns a short synthesis plus the supporting notes or excerpts.
 
 If this loop works reliably, the project has validated its core value.
 
@@ -138,3 +144,8 @@ Future versions may:
 But all of that should remain downstream of the central promise:
 
 OrgThink helps a person remember and reuse what they already know.
+
+
+## Storage and deployment revision (2026-11-09)
+
+This revision supersedes earlier Drive-first storage and immediate-sync requirements in this document. Canonical topic notes, `index.md`, and `log.md` live on the Ubuntu container in `ORGTHINK_KNOWLEDGE_DIR`, outside the application checkout. Capture and filing must work without Drive credentials or network access. Google Drive receives a one-way backup every week through a systemd timer; backup failure must preserve local notes and be inspectable and retryable. Local SQLite and Markdown must survive redeployments. Docker is not required on either machine. Earlier deployment validation is no longer evidence: repeat local validation and deployed phase 1 and phase 2 checks on the rebuilt installation before starting retrieval work.

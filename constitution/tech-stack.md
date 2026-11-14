@@ -21,7 +21,7 @@ Its responsibilities are:
 
 - receive inbound Telegram messages,
 - classify and file thoughts into topic-based Markdown notes,
-- maintain retrieval metadata and indexes,
+- maintain wiki navigation files and retrieval metadata,
 - sync canonical notes to Google Drive,
 - retrieve relevant notes for a user query,
 - and generate a grounded reply using hosted AI services.
@@ -79,7 +79,7 @@ The first version should be Telegram-only from a user experience perspective.
 
 ### Hosted AI, Not Local Inference
 
-The application should use hosted LLM and embedding APIs for the MVP.
+The application should use hosted LLM APIs for the MVP.
 
 This decision is driven by the infrastructure constraint:
 
@@ -95,8 +95,7 @@ Define internal interfaces for:
 
 - thought classification,
 - note-target selection support,
-- metadata generation,
-- embedding generation,
+- metadata and wiki-index generation,
 - retrieval-time synthesis.
 
 A single provider can be the default MVP implementation, but the rest of the system should depend on interfaces rather than vendor-specific logic.
@@ -126,7 +125,7 @@ Use it for:
 
 - note registry,
 - file-to-Drive ID mapping,
-- chunk metadata,
+- wiki sync bookkeeping,
 - retrieval bookkeeping,
 - sync status and retries,
 - provenance and audit records,
@@ -176,6 +175,11 @@ Recommended structure:
 - preserved raw thought excerpts,
 - timestamps and provenance markers.
 
+The canonical wiki should also include two special Markdown files maintained by the LLM:
+
+- `index.md`: a content-oriented catalog of the wiki, listing pages with links, one-line summaries, and optional metadata such as date, category, or source count.
+- `log.md`: an append-only chronological record of wiki activity such as ingests, retrieval writebacks, and lint or maintenance passes.
+
 The exact schema can evolve, but the format must remain easy to read without the application.
 
 ### Metadata
@@ -198,16 +202,18 @@ AI-generated metadata should enrich the thought, not replace it.
 
 ### MVP Retrieval Approach
 
-Retrieval should be hybrid, not purely semantic and not purely keyword-driven.
+Retrieval should be wiki-guided and LLM-driven rather than embedding-driven.
 
 The MVP retrieval pipeline should combine:
 
-- metadata filtering,
-- deterministic text search,
-- semantic ranking through embeddings,
+- query classification by the LLM,
+- `index.md`-first candidate discovery,
+- optional `log.md` review for recency and chronology,
+- note summary and frontmatter drill-down,
+- targeted reading of the most relevant note bodies,
 - final synthesis by an LLM.
 
-This is the best tradeoff for a personal corpus where precision, interpretability, and low operational overhead matter more than sophisticated infrastructure.
+This is the best tradeoff for a personal corpus at moderate scale where interpretability, compounding structure, and low operational overhead matter more than dedicated retrieval infrastructure.
 
 ### Retrieval Output
 
@@ -230,7 +236,7 @@ The architecture should allow future addition of:
 - principles and themes,
 - graph-assisted candidate narrowing.
 
-For MVP, retrieval can rely on topic notes plus metadata and semantic ranking. Graph-assisted narrowing belongs in a later phase.
+For MVP, retrieval can rely on topic notes plus `index.md`, `log.md`, and note-level summaries maintained by the LLM. Graph-assisted narrowing belongs in a later phase.
 
 ## Integration Stack
 
@@ -247,7 +253,7 @@ Polling-first design is preferred because it:
 
 ### Google Drive Integration
 
-Use the Google Drive API for canonical note storage and synchronization.
+Use the local filesystem for canonical note storage and the Google Drive API for weekly backup.
 
 Responsibilities include:
 
@@ -269,8 +275,8 @@ Recommended modules:
 - `classify`: generate metadata and identify likely note targets
 - `notes`: create/update Markdown notes
 - `sync`: manage Google Drive writes and reconciliation
-- `index`: maintain SQLite retrieval/index records
-- `retrieve`: search, rank, and assemble context
+- `index`: maintain wiki navigation files such as `index.md` and `log.md`, plus any lightweight SQLite linkage records
+- `retrieve`: navigate the wiki, assemble candidate notes, and build context
 - `respond`: generate final user-facing replies
 
 These can all live in one deployable service while remaining conceptually separate.
@@ -292,7 +298,7 @@ The asynchronous parts of the system should include:
 - AI classification after capture,
 - Drive synchronization,
 - retry handling,
-- embedding generation and index updates.
+- wiki navigation file updates.
 
 ## Observability and Reliability
 
@@ -310,6 +316,7 @@ This is a personal system, but it still needs operational trust. The user should
 - Did the thought get stored?
 - Which note did it go into?
 - Did Drive sync succeed?
+- Did `index.md` and `log.md` get updated?
 - What notes informed this retrieval answer?
 
 ## Security and Privacy Posture
@@ -350,8 +357,27 @@ The following are intentionally out of the MVP stack:
 - rich web frontend,
 - multi-user auth and tenancy,
 - local vector database cluster,
+- embedding-based retrieval infrastructure,
 - local LLM hosting,
 - full graph database,
 - distributed task infrastructure.
 
 These may become useful later, but would be premature for the first version of OrgThink.
+
+
+## Storage and deployment revision (2026-11-09)
+
+This revision supersedes earlier Drive-first storage and immediate-sync requirements in this document. Canonical topic notes, `index.md`, and `log.md` live on the Ubuntu container in `ORGTHINK_KNOWLEDGE_DIR`, outside the application checkout. Capture and filing must work without Drive credentials or network access. Google Drive receives a one-way backup every week through a systemd timer; backup failure must preserve local notes and be inspectable and retryable. Local SQLite and Markdown must survive redeployments. Docker is not required on either machine. Earlier deployment validation is no longer evidence: repeat local validation and deployed phase 1 and phase 2 checks on the rebuilt installation before starting retrieval work.
+
+
+## Compute-Efficient Personal Knowledge Retrieval
+
+The retrieval target is cross-thought synthesis: recognize how distinct captured thoughts relate to a new situation and draw a concise, actionable inference with visible evidence. The system should develop an inspectable personal memory model over time, not act as a search-results paraphraser.
+
+Start with a thought-level catalog derived locally from existing SQLite entries and Markdown: entry ID, note ID, short summary, themes, and tags. Use a small deterministic BM25 ranker on CPU plus an inspectable alias map and a bounded recent-note reserve to find candidates, then diversify the shortlist across notes. Ask the hosted model to interpret the situation, select complementary candidates, explain their connection, and synthesize a grounded recommendation. Raw thoughts remain on the container; hosted calls receive only bounded candidate metadata and selected evidence. Keep calls and context bounded and measure them.
+
+As the corpus grows, incrementally consolidate repeated evidence into small, reviewable principles and explicit typed relationships. Store these as rebuildable, evidence-linked metadata alongside Markdown/SQLite. Do not introduce vector databases, embedding generation, always-on graph services, or larger models before evals show a need. A structured local index and model reasoning over a small shortlist are the initial resource budget.
+
+## Retrieval Evaluation
+
+Maintain direct, indirect, multi-note, conflict, lexical-decoy, and no-match cases with expected source thoughts and relationship rationales. Track evidence recall/precision, cross-note diversity, source correctness, human-rated inference quality, wall-clock latency, provider calls, input/output tokens, and fallback rate. Synthetic public eval data belongs in Git; private queries and personal memories stay outside it. Lexical metrics test retrieval only; a human rubric checks whether an answer found a useful connection and produced an inference that follows from the evidence.
